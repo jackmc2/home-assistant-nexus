@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.8 — card startup guard
+
+- Do not attempt schedule recovery before Home Assistant has supplied the card's `hass` object; this removes the configuration error caused by calling `callService` during initial card setup.
+
 ## 0.6.7 — card recovery and solar display fallback
 
 - Keep the last saved schedule in browser storage as a recovery fallback and automatically re-submit it if HA returns a disabled schedule after a refresh.
