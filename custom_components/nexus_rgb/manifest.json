@@ -14,7 +14,7 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/jackmc2/home-assistant-nexus/issues",
   "requirements": [],
-  "version": "0.6.1",
+  "version": "0.6.2",
   "zeroconf": [
     "_nexus._tcp.local."
   ]

@@ -30,7 +30,7 @@ PLATFORMS = [Platform.BINARY_SENSOR, Platform.SELECT, Platform.SENSOR]
 type NexusConfigEntry = ConfigEntry[NexusCoordinator]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 STATIC_URL = f"/{DOMAIN}"
-CARD_VERSION = "0.6.1"
+CARD_VERSION = "0.6.2"
 CARD_URL = f"{STATIC_URL}/nexus-rgb-card.js?v={CARD_VERSION}"
 
 _SCHEDULE_SCHEMA = vol.Schema({
@@ -99,7 +99,9 @@ async def _async_set_schedule(call: ServiceCall) -> None:
     options[CONF_SOLAR_ENABLED] = mode == SCHEDULE_SOLAR
     hass = call.hass
     hass.config_entries.async_update_entry(entry, options=options)
-    await hass.config_entries.async_reload(entry.entry_id)
+    # Let ConfigEntries persist the options before reloading the coordinator.
+    # An immediate async_reload can race the config-entry storage write.
+    hass.config_entries.async_schedule_reload(entry.entry_id)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: NexusConfigEntry) -> bool:

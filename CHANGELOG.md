@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2 — persist card schedule changes
+
+- Schedule the config-entry reload after Home Assistant persists the new options, avoiding a reload/write race.
+
 ## 0.6.1 — reliable schedule save feedback
 
 - Accept both stable preset IDs and displayed preset names when the card submits a schedule.
