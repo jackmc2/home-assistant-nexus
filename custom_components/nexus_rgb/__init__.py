@@ -13,6 +13,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.entity_registry import async_get as async_get_entity_registry
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
 from .api import NexusClient
@@ -30,8 +31,17 @@ PLATFORMS = [Platform.BINARY_SENSOR, Platform.SELECT, Platform.SENSOR]
 type NexusConfigEntry = ConfigEntry[NexusCoordinator]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 STATIC_URL = f"/{DOMAIN}"
-CARD_VERSION = "0.6.5"
+CARD_VERSION = "0.6.6"
 CARD_URL = f"{STATIC_URL}/nexus-rgb-card.js?v={CARD_VERSION}"
+STORAGE_VERSION = 1
+_SCHEDULE_KEYS = (
+    CONF_SCHEDULE_MODE,
+    CONF_SOLAR_ENABLED,
+    CONF_DAY_PRESET,
+    CONF_NIGHT_PRESET,
+    CONF_DAY_TIME,
+    CONF_NIGHT_TIME,
+)
 
 _SCHEDULE_SCHEMA = vol.Schema({
     vol.Required("entity_id"): cv.entity_id,
@@ -41,6 +51,16 @@ _SCHEDULE_SCHEMA = vol.Schema({
     vol.Optional(CONF_DAY_TIME): cv.string,
     vol.Optional(CONF_NIGHT_TIME): cv.string,
 })
+
+
+def _schedule_store(hass: HomeAssistant, entry: NexusConfigEntry) -> Store:
+    """Return the durable per-PC schedule store."""
+    return Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.schedule")
+
+
+def _schedule_values(options: dict[str, object]) -> dict[str, object]:
+    """Keep only schedule data in the independent persistent store."""
+    return {key: options[key] for key in _SCHEDULE_KEYS if key in options}
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -101,6 +121,10 @@ async def _async_set_schedule(call: ServiceCall) -> None:
     # listener registered in async_setup_entry reloads the entry after HA has
     # saved these options; this also handles changes made from the native
     # options flow and prevents the card from showing a transient-only state.
+    # Store this independently from ConfigEntry options as a recovery/source
+    # of truth. It survives HA restarts and protects the card configuration
+    # from an integration reload or a stale ConfigEntry write.
+    await _schedule_store(call.hass, entry).async_save(_schedule_values(options))
     changed = call.hass.config_entries.async_update_entry(entry, options=options)
     if changed:
         # The frontend service call must not complete before the update
@@ -116,6 +140,18 @@ async def _async_reload_entry(hass: HomeAssistant, entry: NexusConfigEntry) -> N
 
 async def async_setup_entry(hass: HomeAssistant, entry: NexusConfigEntry) -> bool:
     """Set up one paired Nexus service."""
+    store = _schedule_store(hass, entry)
+    stored = await store.async_load()
+    current = dict(entry.options)
+    if isinstance(stored, dict) and stored:
+        # The dedicated store wins over stale options left by a previous
+        # reload. Update the in-memory ConfigEntry before entities are made.
+        current.update({key: value for key, value in stored.items() if key in _SCHEDULE_KEYS})
+    elif _schedule_values(current):
+        # Seed the durable store for installations upgraded from pre-0.6.6.
+        await store.async_save(_schedule_values(current))
+    if current != dict(entry.options):
+        hass.config_entries.async_update_entry(entry, options=current)
     client = NexusClient(async_get_clientsession(hass), entry.data[CONF_HOST], entry.data[CONF_PORT], entry.data[CONF_FINGERPRINT], entry.data[CONF_TOKEN])
     coordinator = NexusCoordinator(hass, entry, client)
     # Standard setup retry when the PC is stopped or Nexus is still starting.
