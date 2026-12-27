@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.3 — reliable solar next-change display
+
+- Refresh the schedule sensor when `sun.sun` changes.
+- Consider both upcoming sunrise and sunset events instead of relying only on the current sun state.
+
 ## 0.6.2 — persist card schedule changes
 
 - Schedule the config-entry reload after Home Assistant persists the new options, avoiding a reload/write race.
