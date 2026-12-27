@@ -51,6 +51,8 @@ Compare the result with what HA displays rather than blindly trusting the remote
 
 ## Nexus RGB dashboard card
 
+<img src="docs/card-preview.png" alt="Nexus RGB dashboard card preview in French using synthetic demo data" width="360">
+
 After updating the integration, restart Home Assistant and reload the browser. Edit a dashboard → Add card → search for **Nexus RGB**. Select the Nexus preset entity for the PC you want to control. If only one Nexus PC is configured, the card can identify it automatically; if you have several, explicitly choose the correct PC. The related sensors are found by device registry, with optional manual selectors in the visual card editor.
 
 The card is loaded automatically by the integration. For dashboards that need deterministic loading, or if the card is not found after refreshing, add this URL in Settings → Dashboards → Resources as a **JavaScript module** (one-time, then reload the browser):
