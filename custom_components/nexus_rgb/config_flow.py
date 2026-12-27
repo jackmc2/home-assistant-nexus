@@ -6,6 +6,7 @@ from typing import Any
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers import selector
 
@@ -19,13 +20,21 @@ from .api import (
     normalize_fingerprint,
     normalize_host,
 )
-from .const import CONF_FINGERPRINT, CONF_MACHINE_NAME, CONF_TOKEN, DEFAULT_PORT, DOMAIN
+from .const import (
+    CONF_DAY_PRESET, CONF_FINGERPRINT, CONF_MACHINE_NAME, CONF_NIGHT_PRESET,
+    CONF_SOLAR_ENABLED, CONF_TOKEN, DEFAULT_PORT, DOMAIN,
+)
 
 
 class NexusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Set up a locally paired Nexus RGB service."""
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: config_entries.ConfigEntry):
+        return NexusOptionsFlow()
 
     def __init__(self) -> None:
         self._host = ""
@@ -154,3 +163,60 @@ class NexusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._port = entry_data[CONF_PORT]
         self._fingerprint = ""
         return await self.async_step_certificate()
+
+
+class NexusOptionsFlow(config_entries.OptionsFlowWithReload):
+    """Allow users to opt in and choose their own day/night presets."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None):
+        """Enable or disable the optional scheduler, even if the PC is offline."""
+        options = self.config_entry.options
+        if user_input is not None:
+            if not user_input[CONF_SOLAR_ENABLED]:
+                return self.async_create_entry(
+                    title="", data={**options, CONF_SOLAR_ENABLED: False}
+                )
+            return await self.async_step_solar_profiles()
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema({
+                vol.Required(CONF_SOLAR_ENABLED, default=options.get(CONF_SOLAR_ENABLED, False)): bool,
+            }),
+        )
+
+    async def async_step_solar_profiles(self, user_input: dict[str, Any] | None = None):
+        """Retrieve live presets, display labels, persist stable IDs."""
+        entry = self.config_entry
+        client = NexusClient(
+            async_get_clientsession(self.hass), entry.data[CONF_HOST], entry.data[CONF_PORT],
+            entry.data[CONF_FINGERPRINT], entry.data[CONF_TOKEN],
+        )
+        try:
+            presets, _ = await client.get_presets()
+        except NexusError:
+            return self.async_abort(reason="cannot_connect")
+        if not presets:
+            return self.async_abort(reason="no_presets")
+        ids = {preset.id for preset in presets}
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            for key in (CONF_DAY_PRESET, CONF_NIGHT_PRESET):
+                if user_input.get(key) not in ids:
+                    errors[key] = "preset_missing"
+            if not errors:
+                return self.async_create_entry(title="", data={
+                    **entry.options,
+                    CONF_SOLAR_ENABLED: True,
+                    CONF_DAY_PRESET: user_input[CONF_DAY_PRESET],
+                    CONF_NIGHT_PRESET: user_input[CONF_NIGHT_PRESET],
+                })
+        choices = [selector.SelectOptionDict(value=pr.id, label=pr.option) for pr in presets]
+        dropdown = selector.SelectSelector(selector.SelectSelectorConfig(
+            options=choices, mode=selector.SelectSelectorMode.DROPDOWN,
+            multiple=False, custom_value=False,
+        ))
+        schema = {}
+        for key in (CONF_DAY_PRESET, CONF_NIGHT_PRESET):
+            selected = (user_input or {}).get(key, entry.options.get(key))
+            schema[vol.Required(key, **({"default": selected} if selected in ids else {}))] = dropdown
+        return self.async_show_form(step_id="solar_profiles", data_schema=vol.Schema(schema), errors=errors)

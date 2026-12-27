@@ -2,7 +2,7 @@
 
 Unofficial local integration for [Nexus](https://hellonexus.com/). It controls Nexus lighting presets from Home Assistant — the opposite direction of the Home Assistant application inside Nexus. No additional Windows service, scripts, cloud account or port forwarding needed.
 
-**Early beta (0.1.0).** Tested API: Nexus v3.1.12 on Windows (manual HTTPS pairing and preset listing). The implementation's local API tests simulate activation and availability. Full Home Assistant installation, real remote activation and other Nexus versions/platforms still need validation.
+**Beta (0.2.0).** The initial 0.1.0 integration was installed successfully in Home Assistant with Nexus v3.1.12 and the five entities reporting state. The local API tests simulate activation and availability. Real remote activation, the new solar scheduler, and other Nexus versions/platforms still need validation.
 
 ## Features
 
@@ -10,6 +10,7 @@ Unofficial local integration for [Nexus](https://hellonexus.com/). It controls N
 - Connection binary sensor, with reconnection when Nexus comes back online.
 - Lighting engine running, lighting effect and service version sensors (engine running does **not** prove that physical LEDs emit light).
 - HTTPS certificate SHA-256 pin verified by the user before sending credentials, remote pairing code and on-PC approval, automatic reauthentication prompt if the session is rejected or the certificate changes.
+- Optional automatic sunrise/sunset switching, with user-selected presets from Nexus, applied also at startup and reconnection.
 - English and French configuration and entity names. A 30-second polling interval.
 
 ## Install in HACS
@@ -43,7 +44,11 @@ Compare the result with what HA displays rather than blindly trusting the remote
 
 ## Day/night automation
 
-Nexus presets are not hardcoded. Create and save your preferred presets in Nexus, then choose them using Home Assistant's `select.select_option` action. To automate by sunlight, trigger at sunrise, sunset, and on the Nexus connection sensor changing to `on`; choose the desired preset based on `sun.sun` (`above_horizon` vs. `below_horizon`). Replace entity IDs and preset names with the actual values in your installation. This allows manual overrides until the next sunset, sunrise or reconnection. If the PC is offline, wait for reconnection rather than waking it.
+The built-in schedule is **disabled by default**. Create and save your preferred presets in Nexus, then open **Settings → Devices & services → Nexus RGB → Configure**, enable automatic sunrise/sunset switching and choose a daylight preset and a nighttime preset from the live list. There are no hardcoded names. The integration stores the preset IDs, so renaming a preset does not break the schedule. Deleted presets are never silently replaced; select another preset in the options.
+
+Home Assistant calculates the solar events for its configured location. The current phase is applied when the schedule is enabled, HA/integration starts, or Nexus reconnects, and at sunrise/sunset. Normal polling never continuously re-applies the presets: manual changes are respected until the next scheduled event or reconnection. The PC is not woken when it is off. Disable the option at any time, including if Nexus is offline.
+
+Alternatively, leave the schedule disabled and build your own Home Assistant automation with `select.select_option`, the Nexus connection sensor, and your desired triggers.
 
 ## Development
 
@@ -57,4 +62,4 @@ The API uses Nexus's local `/ping`, `/panel/phone/pair-code/submit`, `/panel/pho
 
 ## Français
 
-Intégration non officielle de Nexus dans Home Assistant. Ajoutez ce dépôt dans HACS comme **Intégration**, installez-le, redémarrez HA puis ajoutez « Nexus RGB » dans Appareils et services. L'appairage se fait depuis l'interface : adresse du PC, empreinte SHA-256 obtenue avec PowerShell ci-dessus, code d'appairage Nexus, puis validation du code de sécurité sur le PC. Tous les presets sont découverts automatiquement, sans script Windows. Les noms d'entités dépendent de la configuration de Home Assistant. Pour automatiser Day/Night, utilisez le sélecteur de preset, `sun.sun` et le capteur de connexion. Il s'agit d'une version bêta : l'activation réelle et l'installation HA doivent encore être validées.
+Intégration non officielle de Nexus dans Home Assistant. Ajoutez ce dépôt dans HACS comme **Intégration**, installez-le, redémarrez HA puis ajoutez « Nexus RGB » dans Appareils et services. L'appairage se fait depuis l'interface : adresse du PC, empreinte SHA-256 obtenue avec PowerShell ci-dessus, code d'appairage Nexus, puis validation du code de sécurité sur le PC. Tous les presets sont découverts automatiquement, sans script Windows. Les noms d'entités dépendent de la configuration de Home Assistant. Pour automatiser Day/Night, ouvrez **Configurer** dans l'intégration, activez la bascule lever/coucher du soleil et sélectionnez vos deux profils. Les noms sont libres. La planification est désactivée par défaut ; elle s'applique également lors d'une reconnexion du PC. Il s'agit d'une version bêta : la planification et l'activation réelle doivent encore être validées.

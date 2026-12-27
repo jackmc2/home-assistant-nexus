@@ -33,17 +33,25 @@ class NexusCoordinator(DataUpdateCoordinator[NexusData]):
             raise UpdateFailed(str(exc)) from exc
 
     async def async_select_preset(self, option: str) -> None:
-        """Select an ID from the last observed options, then confirm the result."""
+        """Resolve an option label and delegate to the ID-based operation."""
+        if not self.last_update_success or self.data is None:
+            raise HomeAssistantError("Nexus is unavailable")
+        preset = next((p for p in self.data.presets if p.option == option), None)
+        if preset is None:
+            raise HomeAssistantError("Nexus preset no longer exists")
+        await self.async_select_preset_id(preset.id)
+
+    async def async_select_preset_id(self, preset_id: str) -> None:
+        """Activate a stable preset ID and confirm it from Nexus."""
         async with self._activation_lock:
             if not self.last_update_success or self.data is None:
                 raise HomeAssistantError("Nexus is unavailable")
-            preset = next((p for p in self.data.presets if p.option == option), None)
-            if preset is None:
+            if not any(p.id == preset_id for p in self.data.presets):
                 raise HomeAssistantError("Nexus preset no longer exists")
-            if self.data.active_id == preset.id:
+            if self.data.active_id == preset_id:
                 return
             try:
-                await self.client.activate_preset(preset.id)
+                await self.client.activate_preset(preset_id)
             except (NexusAuthError, NexusCertificateError) as exc:
                 # Refresh to trigger Home Assistant's standard reauthentication flow.
                 await self.async_refresh()
@@ -51,5 +59,5 @@ class NexusCoordinator(DataUpdateCoordinator[NexusData]):
             except NexusError as exc:
                 raise HomeAssistantError(str(exc)) from exc
             await self.async_refresh()
-            if not self.last_update_success or self.data is None or self.data.active_id != preset.id:
+            if not self.last_update_success or self.data is None or self.data.active_id != preset_id:
                 raise HomeAssistantError("Nexus did not confirm the requested active preset")
