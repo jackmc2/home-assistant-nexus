@@ -1,0 +1,19 @@
+{
+  "config": {
+    "step": {
+      "user": {"title": "Connect to Nexus", "description": "Enter the PC's local address and Nexus HTTPS port.", "data": {"host": "PC address", "port": "HTTPS port"}},
+      "certificate": {"title": "Verify Nexus certificate", "description": "The remote certificate fingerprint is {fingerprint}. Enter the SHA-256 fingerprint independently obtained on the PC (see the README). Do not approve a fingerprint you have not verified locally.", "data": {"fingerprint": "Trusted SHA-256 fingerprint"}},
+      "pair": {"title": "Pair with Nexus", "description": "On the PC, open Pair Remote and generate a six-digit pairing code. Enter it here. Do not share the code.", "data": {"code": "Pairing code"}},
+      "approve": {"title": "Approve pairing", "description": "Confirm that Nexus on the PC displays the same verification code: {sas}. Click Allow in Nexus, then tick the box and continue here.", "data": {"confirmed": "I verified the code and approved pairing on the PC"}}
+    },
+    "error": {
+      "invalid_host": "Invalid address or port.", "cannot_connect": "Cannot connect to Nexus over HTTPS.", "fingerprint_mismatch": "The trusted fingerprint does not match the remote certificate.", "invalid_code": "Pairing was rejected. Generate a new six-digit code in Nexus.", "waiting_host": "Nexus is still waiting for approval on the PC.", "not_confirmed": "Verify the code and approve pairing on the PC first."
+    },
+    "abort": {"already_configured": "This Nexus address is already configured.", "cannot_connect": "Cannot connect to Nexus over HTTPS. Check that Nexus is running and accessible.", "certificate_changed": "The server certificate changed. Verify its new fingerprint before trying again.", "pairing_expired": "Pairing was denied or expired. Generate a new code and restart setup.", "pairing_failed": "Pairing could not be completed or preset access was denied. Check Nexus, revoke the incomplete session if needed, and try again.", "reauth_successful": "Nexus has been paired again."}
+  },
+  "entity": {
+    "select": {"preset": {"name": "Lighting preset"}},
+    "binary_sensor": {"connection": {"name": "Connection"}, "lighting_running": {"name": "Lighting engine running"}},
+    "sensor": {"effect": {"name": "Lighting effect"}, "version": {"name": "Version"}}
+  }
+}

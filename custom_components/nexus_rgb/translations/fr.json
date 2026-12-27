@@ -1,0 +1,17 @@
+{
+  "config": {
+    "step": {
+      "user": {"title": "Connexion à Nexus", "description": "Saisissez l'adresse locale du PC et le port HTTPS de Nexus.", "data": {"host": "Adresse du PC", "port": "Port HTTPS"}},
+      "certificate": {"title": "Vérifier le certificat Nexus", "description": "L'empreinte distante est {fingerprint}. Saisissez l'empreinte SHA-256 obtenue indépendamment sur le PC (voir le README). Ne validez pas une empreinte que vous n'avez pas vérifiée localement.", "data": {"fingerprint": "Empreinte SHA-256 vérifiée"}},
+      "pair": {"title": "Appairage avec Nexus", "description": "Sur le PC, ouvrez Pair Remote et générez un code d'appairage à six chiffres. Saisissez-le ici, sans le partager.", "data": {"code": "Code d'appairage"}},
+      "approve": {"title": "Confirmer l'appairage", "description": "Vérifiez que Nexus affiche le même code de confirmation : {sas}. Cliquez sur Allow dans Nexus, puis cochez la case et continuez ici.", "data": {"confirmed": "J'ai vérifié le code et autorisé l'appairage sur le PC"}}
+    },
+    "error": {"invalid_host": "Adresse ou port invalide.", "cannot_connect": "Connexion HTTPS à Nexus impossible.", "fingerprint_mismatch": "L'empreinte vérifiée ne correspond pas au certificat distant.", "invalid_code": "Appairage refusé. Générez un nouveau code à six chiffres dans Nexus.", "waiting_host": "Nexus attend encore la validation sur le PC.", "not_confirmed": "Vérifiez le code et autorisez l'appairage sur le PC."},
+    "abort": {"already_configured": "Cette adresse Nexus est déjà configurée.", "cannot_connect": "Connexion HTTPS à Nexus impossible. Vérifiez que le logiciel est démarré et accessible.", "certificate_changed": "Le certificat a changé. Vérifiez la nouvelle empreinte avant de recommencer.", "pairing_expired": "L'appairage a été refusé ou a expiré. Générez un nouveau code et recommencez.", "pairing_failed": "L'appairage n'a pas abouti ou l'accès aux presets est refusé. Vérifiez Nexus, révoquez la session incomplète si nécessaire et recommencez.", "reauth_successful": "Nexus a été réappairé."}
+  },
+  "entity": {
+    "select": {"preset": {"name": "Preset éclairage"}},
+    "binary_sensor": {"connection": {"name": "Connexion"}, "lighting_running": {"name": "Moteur d'éclairage actif"}},
+    "sensor": {"effect": {"name": "Effet lumineux"}, "version": {"name": "Version"}}
+  }
+}
