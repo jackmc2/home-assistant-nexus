@@ -26,9 +26,9 @@ const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:
       const registry = (entity_id, device_id, translation_key) => ({ entity_id, device_id, translation_key, platform: 'nexus_rgb' });
       window.mock = {
         locale: { language: 'fr' },
-        entities: Object.fromEntries([registry('select.pc_a_preset','pc-a','preset'),registry('binary_sensor.pc_a_connection','pc-a','connection'),registry('sensor.pc_a_effect','pc-a','effect'),registry('binary_sensor.pc_a_engine','pc-a','lighting_running'),registry('sensor.pc_a_version','pc-a','version'),registry('select.pc_b_preset','pc-b','preset'),registry('sensor.pc_b_effect','pc-b','effect')].map(e=>[e.entity_id,e])),
+        entities: Object.fromEntries([registry('select.pc_a_preset','pc-a','preset'),registry('binary_sensor.pc_a_connection','pc-a','connection'),registry('sensor.pc_a_effect','pc-a','effect'),registry('binary_sensor.pc_a_engine','pc-a','lighting_running'),registry('sensor.pc_a_version','pc-a','version'),registry('sensor.pc_a_schedule','pc-a','schedule'),registry('select.pc_b_preset','pc-b','preset'),registry('sensor.pc_b_effect','pc-b','effect')].map(e=>[e.entity_id,e])),
         devices: {'pc-a':{name:'PC Bureau'},'pc-b':{name:'PC Atelier'}},
-        states: {'select.pc_a_preset': state('Day',{ options:['Day','Night','Gaming','Lecture'] }), 'binary_sensor.pc_a_connection':state('on'), 'sensor.pc_a_effect':state('aurora'), 'binary_sensor.pc_a_engine':state('on'), 'sensor.pc_a_version':state('v3.1.12'), 'select.pc_b_preset':state('Other',{options:['Other']}), 'sensor.pc_b_effect':state('wrong-device')},
+        states: {'select.pc_a_preset': state('Day',{ options:['Day','Night','Gaming','Lecture'], preset_ids:{Day:'day-id',Night:'night-id'} }), 'binary_sensor.pc_a_connection':state('on'), 'sensor.pc_a_effect':state('aurora'), 'binary_sensor.pc_a_engine':state('on'), 'sensor.pc_a_version':state('v3.1.12'), 'sensor.pc_a_schedule':state('solar',{ mode:'solar', day_preset_id:'day-id', night_preset_id:'night-id', day_preset:'Day', night_preset:'Night', next_change:'2099-01-01T08:30:00+01:00', next_change_preset:'Day', preset_ids:{Day:'day-id',Night:'night-id'} }), 'select.pc_b_preset':state('Other',{options:['Other']}), 'sensor.pc_b_effect':state('wrong-device')},
         callService: async (domain, service, data) => {
           window.calls.push({domain,service,data});
           if (window.reject) throw new Error('test failure');
@@ -47,6 +47,8 @@ const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:
     assert.equal(await card.locator('.device-name').textContent(), 'PC Bureau');
     assert.match(await card.locator('.detail-grid').textContent(), /aurora/);
     assert.doesNotMatch(await card.locator('.detail-grid').textContent(), /wrong-device/);
+    assert.match(await card.locator('.schedule').textContent(), /Lever \/ coucher/);
+    assert.match(await card.locator('.schedule-next').textContent(), /Prochain changement/);
     if (process.env.PREVIEW_FILE) await card.screenshot({path:process.env.PREVIEW_FILE});
     // Dashboard cards can be much narrower than the browser window.
     await card.evaluate(el => {el.style.width='232px';});
@@ -83,3 +85,4 @@ const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:
     console.log('Card browser tests passed (device isolation, preset activation, service error, offline, large list, editor).');
   } finally { if(browser) await browser.close(); await new Promise(resolve=>server.close(resolve)); }
 })().catch(err=>{console.error(err); process.exitCode=1;});
+
