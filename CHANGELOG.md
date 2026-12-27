@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.5 — compatible solar event attributes
+
+- Accept `next_dawn` and `next_dusk` as fallbacks for Home Assistant sun entities that do not expose `next_rising` or `next_setting` during startup.
+
 ## 0.6.4 — persistent schedules and solar fallback
 
 - Reload the config entry from one update listener after schedule options are saved, so card changes survive a browser refresh.
