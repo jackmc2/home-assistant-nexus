@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.6 — durable schedule storage
+
+- Persist the schedule in a dedicated Home Assistant storage record per Nexus PC, independently of transient card state and config-entry reload timing.
+- Restore the stored schedule before entities and schedulers are created, including after a Home Assistant restart.
+
 ## 0.6.5 — compatible solar event attributes
 
 - Accept `next_dawn` and `next_dusk` as fallbacks for Home Assistant sun entities that do not expose `next_rising` or `next_setting` during startup.
