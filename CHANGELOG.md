@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.4 — persistent schedules and solar fallback
+
+- Reload the config entry from one update listener after schedule options are saved, so card changes survive a browser refresh.
+- Calculate the next solar transition from Home Assistant's configured location when `sun.sun` is temporarily unavailable.
+- Show an explicit unavailable status instead of silently hiding the next-change line.
+
 ## 0.6.3 — reliable solar next-change display
 
 - Refresh the schedule sensor when `sun.sun` changes.
@@ -71,3 +77,4 @@
 - Connection, engine status, current effect, version and redacted diagnostics.
 - Reauthentication workflow, English and French translations.
 - HACS custom repository layout and synthetic API tests.
+
