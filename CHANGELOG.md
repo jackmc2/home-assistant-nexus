@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.7 — card recovery and solar display fallback
+
+- Keep the last saved schedule in browser storage as a recovery fallback and automatically re-submit it if HA returns a disabled schedule after a refresh.
+- Calculate the next solar transition directly from `sun.sun` in the card when the schedule sensor has no event value.
+
 ## 0.6.6 — durable schedule storage
 
 - Persist the schedule in a dedicated Home Assistant storage record per Nexus PC, independently of transient card state and config-entry reload timing.
