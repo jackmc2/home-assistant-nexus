@@ -30,7 +30,7 @@ PLATFORMS = [Platform.BINARY_SENSOR, Platform.SELECT, Platform.SENSOR]
 type NexusConfigEntry = ConfigEntry[NexusCoordinator]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 STATIC_URL = f"/{DOMAIN}"
-CARD_VERSION = "0.6.0"
+CARD_VERSION = "0.6.1"
 CARD_URL = f"{STATIC_URL}/nexus-rgb-card.js?v={CARD_VERSION}"
 
 _SCHEDULE_SCHEMA = vol.Schema({
@@ -74,7 +74,13 @@ async def _async_set_schedule(call: ServiceCall) -> None:
         if not day_id or not night_id:
             raise HomeAssistantError("Both day and night presets are required")
         data = entry.runtime_data.data
-        if data is None or not {day_id, night_id}.issubset({preset.id for preset in data.presets}):
+        if data is None:
+            raise HomeAssistantError("One of the selected Nexus presets no longer exists")
+        by_id = {preset.id: preset.id for preset in data.presets}
+        by_label = {preset.option: preset.id for preset in data.presets}
+        day_id = by_id.get(day_id, by_label.get(day_id))
+        night_id = by_id.get(night_id, by_label.get(night_id))
+        if not day_id or not night_id:
             raise HomeAssistantError("One of the selected Nexus presets no longer exists")
         options[CONF_DAY_PRESET] = day_id
         options[CONF_NIGHT_PRESET] = night_id

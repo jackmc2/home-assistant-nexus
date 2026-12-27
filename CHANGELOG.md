@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1 — reliable schedule save feedback
+
+- Accept both stable preset IDs and displayed preset names when the card submits a schedule.
+- Show the saved schedule immediately after the service succeeds, while Home Assistant reloads the integration state.
+
 ## 0.6.0 — schedule visible and configurable from the card
 
 - Add a schedule sensor exposing the current mode, selected presets, times, and the next transition.
