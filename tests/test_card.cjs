@@ -69,7 +69,7 @@ const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:
     assert.equal(await card.getByRole('button',{name:'Day',exact:true}).isDisabled(), true);
     await page.evaluate(()=>{const card=document.querySelector('nexus-rgb-card');window.reject=false;window.mock.states['binary_sensor.pc_a_connection'].state='on';window.mock.states['select.pc_a_preset'].attributes.options=['Day','Night','One','Two','Three','Four','<img src=x onerror=alert(1)>'];card.setConfig({preset_entity:'select.pc_a_preset'});card.hass=window.mock;});
     assert.equal(await card.locator('.controls select').count(),1);
-    await card.locator('select').selectOption('Three');
+    await card.locator('.controls select').selectOption('Three');
     assert.equal(await card.locator('.active').textContent(),'Three');
     assert.equal(await card.locator('.controls img').count(),0);
     await page.evaluate(()=>{const card=document.querySelector('nexus-rgb-card');card.setConfig({preset_entity:'select.pc_a_preset',show_details:false});card.hass=window.mock;});
