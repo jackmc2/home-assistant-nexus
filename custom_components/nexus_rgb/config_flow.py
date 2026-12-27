@@ -1,13 +1,12 @@
 """Configure Nexus using its interactive remote pairing flow."""
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import callback
-from homeassistant.components.zeroconf import ZeroconfServiceInfo
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers import selector
 
@@ -25,6 +24,9 @@ from .const import (
     CONF_DAY_PRESET, CONF_FINGERPRINT, CONF_MACHINE_NAME, CONF_NIGHT_PRESET,
     CONF_SOLAR_ENABLED, CONF_TOKEN, DEFAULT_PORT, DOMAIN,
 )
+
+if TYPE_CHECKING:
+    from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 
 class NexusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 — config-flow compatibility fix
+
+- Keep the Zeroconf service type annotation out of runtime imports so the setup flow remains loadable across supported Home Assistant versions.
+
 ## 0.4.0 — local discovery groundwork
 
 - Discover Nexus services advertised as `_nexus._tcp.local.` and pre-fill the PC address and HTTPS port in the setup flow.
