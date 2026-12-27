@@ -1,0 +1,45 @@
+set_schedule:
+  name: Set preset schedule
+  description: Configure the day/night preset schedule for a paired Nexus PC.
+  fields:
+    entity_id:
+      name: Nexus entity
+      description: Any entity belonging to the Nexus PC to configure.
+      required: true
+      selector:
+        entity:
+          integration: nexus_rgb
+    schedule_mode:
+      name: Schedule mode
+      description: Disabled, sunrise/sunset, or fixed local times.
+      required: true
+      selector:
+        select:
+          options:
+            - disabled
+            - solar
+            - fixed
+    day_preset_id:
+      name: Day preset ID
+      description: Stable Nexus preset ID used during the day.
+      required: false
+      selector:
+        text:
+    night_preset_id:
+      name: Night preset ID
+      description: Stable Nexus preset ID used at night.
+      required: false
+      selector:
+        text:
+    day_time:
+      name: Day start
+      description: Local HH:MM time when the day preset starts.
+      required: false
+      selector:
+        time:
+    night_time:
+      name: Night start
+      description: Local HH:MM time when the night preset starts.
+      required: false
+      selector:
+        time:
