@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — dedicated dashboard card and brand assets
+
+- Original transparent Nexus RGB integration icon and light/dark wordmarks, bundled in the local Home Assistant brand directory.
+- Dedicated, theme-aware Lovelace card with visual editor, device-aware entity resolution, dynamic presets, connection and engine/effect/version status.
+- Serve credential-free card files locally and load the card module automatically; manual dashboard resource available for deterministic loading.
+- Documented real Nexus v3.1.12 preset activation from Home Assistant.
+- Browser tests for card interactions, error handling, multiple PCs, and offline behavior.
+
 ## 0.2.0 — optional solar schedule
 
 - UI options: enable/disable sunrise/sunset switching and choose any two live Nexus presets.

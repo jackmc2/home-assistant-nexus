@@ -16,6 +16,22 @@ jobs:
       - run: python -m pip install aiohttp
       - run: python -m unittest discover -s tests -v
       - run: python -m compileall -q custom_components
+  card:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - run: node --check custom_components/nexus_rgb/www/nexus-rgb-card.js
+      - run: PREVIEW_FILE=card-preview.png node tests/test_card.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nexus-card-preview
+          path: card-preview.png
   hassfest:
     runs-on: ubuntu-latest
     steps:
@@ -28,5 +44,6 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          # Temporary for the beta; remove after the Home Assistant Brands PR.
+          # Custom integration includes local brand/ assets (HA 2026.3+).
+          # Legacy HACS validators require a separate central brand submission.
           ignore: brands
