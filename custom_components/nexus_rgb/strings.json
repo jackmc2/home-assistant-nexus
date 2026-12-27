@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect to Nexus",
-        "description": "Enter the PC's local address and Nexus HTTPS port.",
+        "description": "Enter the PC's local address and Nexus HTTPS port. If Nexus is announced on the local network, Home Assistant pre-fills these fields for you.",
         "data": {
           "host": "PC address",
           "port": "HTTPS port"
@@ -45,6 +45,7 @@
       "certificate_changed": "The server certificate changed. Verify its new fingerprint before trying again.",
       "pairing_expired": "Pairing was denied or expired. Generate a new code and restart setup.",
       "pairing_failed": "Pairing could not be completed or preset access was denied. Check Nexus, revoke the incomplete session if needed, and try again.",
+      "invalid_discovery": "The discovered Nexus service provided an invalid address or port.",
       "reauth_successful": "Nexus has been paired again."
     }
   },

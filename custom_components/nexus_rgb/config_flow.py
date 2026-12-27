@@ -7,6 +7,7 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import callback
+from homeassistant.components.zeroconf import ZeroconfServiceInfo
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers import selector
 
@@ -44,6 +45,7 @@ class NexusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._request_id = ""
         self._sas = ""
         self._reauth_entry: config_entries.ConfigEntry | None = None
+        self._discovered_name = ""
 
     def _client(self, token: str | None = None) -> NexusClient:
         return NexusClient(async_get_clientsession(self.hass), self._host, self._port, self._fingerprint, token)
@@ -57,7 +59,7 @@ class NexusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self._port = int(user_input[CONF_PORT])
                 if not 1 <= self._port <= 65535:
                     raise ValueError("Invalid port")
-                if self._reauth_entry is None:
+                if self._reauth_entry is None and self.unique_id is None:
                     await self.async_set_unique_id(f"{self._host}:{self._port}")
                     self._abort_if_unique_id_configured()
                 return await self.async_step_certificate()
@@ -71,6 +73,34 @@ class NexusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             }),
             errors=errors,
         )
+
+    async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo):
+        """Handle a Nexus service announced on the local network.
+
+        mDNS is used only to discover and pre-fill the address. The TXT
+        fingerprint is deliberately not trusted: the certificate step still
+        requires an independently verified certificate fingerprint before any
+        pairing code or credential is sent.
+        """
+        host = discovery_info.host
+        if not host and discovery_info.addresses:
+            host = discovery_info.addresses[0]
+        try:
+            self._host = normalize_host(host)
+            self._port = int(discovery_info.port or DEFAULT_PORT)
+            if not 1 <= self._port <= 65535:
+                raise ValueError("Invalid port")
+        except (TypeError, ValueError):
+            return self.async_abort(reason="invalid_discovery")
+
+        properties = discovery_info.properties or {}
+        advertised_name = properties.get(b"name") or properties.get("name")
+        if isinstance(advertised_name, bytes):
+            advertised_name = advertised_name.decode("utf-8", "replace")
+        self._discovered_name = str(advertised_name or discovery_info.name or "Nexus").removesuffix("._nexus._tcp.local.")
+        await self.async_set_unique_id(f"{self._host}:{self._port}")
+        self._abort_if_unique_id_configured()
+        return await self.async_step_user()
 
     async def async_step_certificate(self, user_input: dict[str, Any] | None = None):
         """Compare a trusted local fingerprint before sending secrets."""

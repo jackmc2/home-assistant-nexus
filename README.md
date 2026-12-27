@@ -7,7 +7,7 @@
 
 Unofficial local integration for [Nexus](https://hellonexus.com/). It controls Nexus lighting presets from Home Assistant — the opposite direction of the Home Assistant application inside Nexus. No additional Windows service, scripts, cloud account or port forwarding needed.
 
-**Beta (0.3.1).** Installed successfully in Home Assistant with Nexus v3.1.12: the five entities report state, and preset activation from Home Assistant has been verified on real hardware. The dedicated dashboard card has also been validated on Home Assistant. The solar scheduler and other onboarding improvements still require end-to-end validation. Other Nexus versions/platforms remain unverified.
+**Beta (0.4.0).** Installed successfully in Home Assistant with Nexus v3.1.12: the five entities report state, preset activation from Home Assistant has been verified on real hardware, and the dedicated dashboard card has been validated. Nexus PCs advertising `_nexus._tcp.local.` are now discovered automatically and their address/port are pre-filled during setup. Certificate verification and PC approval remain explicit; the mDNS announcement is never treated as a trust anchor. Other Nexus versions/platforms remain unverified.
 
 ## Features
 
@@ -17,6 +17,7 @@ Unofficial local integration for [Nexus](https://hellonexus.com/). It controls N
 - HTTPS certificate SHA-256 pin verified by the user before sending credentials, remote pairing code and on-PC approval, automatic reauthentication prompt if the session is rejected or the certificate changes.
 - Optional automatic sunrise/sunset switching, with user-selected presets from Nexus, applied also at startup and reconnection.
 - Dedicated Lovelace card with live preset control, connection, effect, engine and version. Multiple PCs are supported.
+- Automatic local discovery of Nexus services through mDNS, with manual IP/port setup retained as a fallback.
 - Original brand artwork bundled for Home Assistant 2026.3 and newer.
 - English and French configuration and entity names. A 30-second polling interval.
 
@@ -48,6 +49,8 @@ $tcp.Dispose()
 ```
 
 Compare the result with what HA displays rather than blindly trusting the remote fingerprint. The integration uses that pin on every API request.
+
+When a PC advertises Nexus on the local network, Home Assistant offers it as a discovered integration and pre-fills the address and port. The discovered TXT fingerprint is informational only: setup still reads the certificate presented over HTTPS and requires an independently obtained fingerprint before pairing.
 
 ## Nexus RGB dashboard card
 
@@ -98,4 +101,4 @@ The API uses Nexus's local `/ping`, `/panel/phone/pair-code/submit`, `/panel/pho
 
 ## Français
 
-Intégration non officielle de Nexus dans Home Assistant. Ajoutez ce dépôt dans HACS comme **Intégration**, installez-le, redémarrez HA puis ajoutez « Nexus RGB » dans Appareils et services. L'appairage se fait depuis l'interface : adresse du PC, empreinte SHA-256 obtenue avec PowerShell ci-dessus, code d'appairage Nexus, puis validation du code de sécurité sur le PC. Tous les presets sont découverts automatiquement, sans script Windows. Les noms d'entités dépendent de la configuration de Home Assistant. Pour automatiser Day/Night, ouvrez **Configurer** dans l'intégration, activez la bascule lever/coucher du soleil et sélectionnez vos deux profils. Les noms sont libres. La planification est désactivée par défaut ; elle s'applique également lors d'une reconnexion du PC. L'activation des presets depuis Home Assistant a été validée sur Nexus v3.1.12. La carte et la planification doivent encore être testées en conditions réelles. Après mise à jour et redémarrage, ajoutez la carte **Nexus RGB** depuis l'éditeur de tableau de bord. Au besoin, ajoutez `/nexus_rgb/nexus-rgb-card.js` comme ressource JavaScript. La découverte automatique et l'appairage simplifié sont suivis dans l'issue #1.
+Intégration non officielle de Nexus dans Home Assistant. Ajoutez ce dépôt dans HACS comme **Intégration**, installez-le, redémarrez HA puis ajoutez « Nexus RGB » dans Appareils et services. Si Nexus annonce le service mDNS `_nexus._tcp.local.`, Home Assistant propose directement le PC et préremplit son adresse et son port ; la configuration manuelle reste disponible. L'appairage se fait depuis l'interface : empreinte SHA-256 obtenue avec PowerShell ci-dessus, code d'appairage Nexus, puis validation du code de sécurité sur le PC. Tous les presets sont découverts automatiquement, sans script Windows. Les noms d'entités dépendent de la configuration de Home Assistant. Pour automatiser Day/Night, ouvrez **Configurer** dans l'intégration, activez la bascule lever/coucher du soleil et sélectionnez vos deux profils. Les noms sont libres. La planification est désactivée par défaut ; elle s'applique également lors d'une reconnexion du PC. L'activation des presets depuis Home Assistant a été validée sur Nexus v3.1.12. La carte et la planification doivent encore être testées en conditions réelles. Après mise à jour et redémarrage, ajoutez la carte **Nexus RGB** depuis l'éditeur de tableau de bord. Au besoin, ajoutez `/nexus_rgb/nexus-rgb-card.js` comme ressource JavaScript. La découverte automatique et l'appairage simplifié sont suivis dans l'issue #1.

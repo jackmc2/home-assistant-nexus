@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 — local discovery groundwork
+
+- Discover Nexus services advertised as `_nexus._tcp.local.` and pre-fill the PC address and HTTPS port in the setup flow.
+- Keep certificate verification and remote pairing explicit: mDNS metadata is never trusted as a certificate pin and no pairing secret is sent before the user verifies the certificate.
+- Preserve the manual IP/port setup as a fallback for PCs that do not advertise mDNS.
+
 ## 0.3.1 — versioned releases and compact card
 
 - Publish immutable GitHub releases from the manifest version once code, browser tests and Hassfest pass on `main`.
