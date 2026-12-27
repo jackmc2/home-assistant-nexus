@@ -50,7 +50,7 @@ jobs:
 
   release:
     # Catalog metadata checks are deliberately separate: these are pre-1.0 public beta releases.
-    needs: [tests, card, hassfest]
+    needs: [tests, card, hassfest, hacs]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
