@@ -129,7 +129,18 @@ class NexusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "cannot_connect"
         return self.async_show_form(
             step_id="certificate",
-            description_placeholders={"fingerprint": self._fingerprint.upper()},
+            description_placeholders={
+                "fingerprint": self._fingerprint.upper(),
+                "command": (
+                    "$tcp = [Net.Sockets.TcpClient]::new(\"127.0.0.1\","
+                    f"{self._port})\n"
+                    "$tls = [Net.Security.SslStream]::new($tcp.GetStream(),$false,({$true}))\n"
+                    "$tls.AuthenticateAsClient(\"localhost\")\n"
+                    "$sha = [Security.Cryptography.SHA256]::Create()\n"
+                    "[BitConverter]::ToString($sha.ComputeHash($tls.RemoteCertificate.GetRawCertData())).Replace(\"-\",\"\")\n"
+                    "$sha.Dispose(); $tls.Dispose(); $tcp.Dispose()"
+                ),
+            },
             data_schema=vol.Schema({vol.Required(CONF_FINGERPRINT): str}),
             errors=errors,
         )

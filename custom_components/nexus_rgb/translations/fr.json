@@ -11,21 +11,21 @@
       },
       "certificate": {
         "title": "Vérifier le certificat Nexus",
-        "description": "L'empreinte distante est {fingerprint}. Saisissez l'empreinte SHA-256 obtenue indépendamment sur le PC (voir le README). Ne validez pas une empreinte que vous n'avez pas vérifiée localement.",
+        "description": "L'empreinte distante est **{fingerprint}**. Sur le PC Windows, ouvrez PowerShell et exécutez :\n\n```powershell\n{command}\n```\n\nComparez le résultat avec l'empreinte ci-dessus, puis collez la valeur obtenue localement. Ne validez pas une empreinte que vous n'avez pas vérifiée localement.",
         "data": {
           "fingerprint": "Empreinte SHA-256 vérifiée"
         }
       },
       "pair": {
         "title": "Appairage avec Nexus",
-        "description": "Sur le PC, ouvrez Pair Remote et générez un code d'appairage à six chiffres. Saisissez-le ici, sans le partager.",
+        "description": "Sur le PC Windows, ouvrez Nexus → Pair Remote → générez un nouveau code d'appairage à six chiffres. Saisissez ce code ci-dessous, puis continuez. Ne partagez pas le code et ne réutilisez pas un ancien code.",
         "data": {
           "code": "Code d'appairage"
         }
       },
       "approve": {
         "title": "Confirmer l'appairage",
-        "description": "Vérifiez que Nexus affiche le même code de confirmation : {sas}. Cliquez sur Allow dans Nexus, puis cochez la case et continuez ici.",
+        "description": "Comparez ce code de sécurité avec celui affiché par Nexus sur le PC : **{sas}**. S'ils correspondent exactement, cliquez sur **Allow** dans Nexus, cochez la case ci-dessous, puis continuez dans Home Assistant.",
         "data": {
           "confirmed": "J'ai vérifié le code et autorisé l'appairage sur le PC"
         }

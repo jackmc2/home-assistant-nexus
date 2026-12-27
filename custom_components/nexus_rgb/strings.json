@@ -11,21 +11,21 @@
       },
       "certificate": {
         "title": "Verify Nexus certificate",
-        "description": "The remote certificate fingerprint is {fingerprint}. Enter the SHA-256 fingerprint independently obtained on the PC (see the README). Do not approve a fingerprint you have not verified locally.",
+        "description": "The remote certificate fingerprint is **{fingerprint}**. On the Windows PC, open PowerShell and run:\n\n```powershell\n{command}\n```\n\nCompare the result with the fingerprint above, then paste the locally obtained value below. Do not approve a fingerprint you have not verified locally.",
         "data": {
           "fingerprint": "Trusted SHA-256 fingerprint"
         }
       },
       "pair": {
         "title": "Pair with Nexus",
-        "description": "On the PC, open Pair Remote and generate a six-digit pairing code. Enter it here. Do not share the code.",
+        "description": "On the Windows PC, open Nexus → Pair Remote → generate a new six-digit pairing code. Enter that code below, then continue. Do not share the code or reuse an old one.",
         "data": {
           "code": "Pairing code"
         }
       },
       "approve": {
         "title": "Approve pairing",
-        "description": "Confirm that Nexus on the PC displays the same verification code: {sas}. Click Allow in Nexus, then tick the box and continue here.",
+        "description": "Compare this verification code with the one displayed by Nexus on the PC: **{sas}**. If they match exactly, click **Allow** in Nexus, tick the confirmation box below, then continue in Home Assistant.",
         "data": {
           "confirmed": "I verified the code and approved pairing on the PC"
         }

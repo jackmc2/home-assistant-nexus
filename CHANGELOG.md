@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2 — guided certificate verification
+
+- Show the exact Windows PowerShell command directly in the certificate verification step, using the selected HTTPS port.
+- Tell users to compare the locally obtained fingerprint before continuing; no README lookup is required during setup.
+
 ## 0.4.1 — config-flow compatibility fix
 
 - Keep the Zeroconf service type annotation out of runtime imports so the setup flow remains loadable across supported Home Assistant versions.
