@@ -8,6 +8,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.sun import get_astral_event_next
 from homeassistant.util import dt as dt_util
 
 from . import NexusConfigEntry
@@ -89,6 +90,7 @@ class NexusSchedule(NexusEntity, SensorEntity):
         day_id = options.get(CONF_DAY_PRESET)
         night_id = options.get(CONF_NIGHT_PRESET)
         next_change, next_preset = self._next_change(day_id, night_id, labels)
+        sun = self.hass.states.get("sun.sun")
         return {
             "mode": self._mode,
             "day_preset_id": day_id,
@@ -100,6 +102,11 @@ class NexusSchedule(NexusEntity, SensorEntity):
             "preset_ids": preset_ids,
             "next_change": next_change.isoformat() if next_change else None,
             "next_change_preset": next_preset,
+            # Keep the raw solar values visible for troubleshooting a missing
+            # next-change time without exposing credentials or remote data.
+            "sun_available": sun is not None,
+            "sun_next_rising": self._format_event(sun.attributes.get("next_rising")) if sun else None,
+            "sun_next_setting": self._format_event(sun.attributes.get("next_setting")) if sun else None,
         }
 
     def _next_change(self, day_id: str | None, night_id: str | None, labels: dict[str, str]) -> tuple[datetime | None, str | None]:
@@ -109,14 +116,28 @@ class NexusSchedule(NexusEntity, SensorEntity):
         now = dt_util.now()
         if self._mode == SCHEDULE_SOLAR:
             sun = self.hass.states.get("sun.sun")
-            if sun is None:
-                return None, None
             candidates = []
-            for event, preset in (("next_rising", day_id), ("next_setting", night_id)):
-                value = sun.attributes.get(event)
-                change = dt_util.parse_datetime(str(value)) if value else None
-                if change and change > now:
-                    candidates.append((change, labels.get(preset, preset)))
+            if sun is not None:
+                for event, preset in (("next_rising", day_id), ("next_setting", night_id)):
+                    change = self._parse_event(sun.attributes.get(event))
+                    if change and change.tzinfo is None:
+                        change = change.replace(tzinfo=now.tzinfo)
+                    if change and change > now:
+                        candidates.append((change, labels.get(preset, preset)))
+            # The sun entity can briefly be unavailable during startup or
+            # after a location change.  Calculate the same next events from
+            # Home Assistant's configured location so the card still shows a
+            # useful hour instead of silently omitting the line.
+            if not candidates:
+                for event, preset in (("sunrise", day_id), ("sunset", night_id)):
+                    try:
+                        change = get_astral_event_next(self.hass, event)
+                    except (TypeError, ValueError):
+                        continue
+                    if change and change.tzinfo is None:
+                        change = change.replace(tzinfo=now.tzinfo)
+                    if change and change > now:
+                        candidates.append((change, labels.get(preset, preset)))
             return min(candidates, key=lambda item: item[0]) if candidates else (None, None)
 
         def parse(value: object) -> datetime | None:
@@ -143,3 +164,18 @@ class NexusSchedule(NexusEntity, SensorEntity):
             return None, None
         change, preset = min(future, key=lambda item: item[0])
         return change, labels.get(preset, preset)
+
+    @staticmethod
+    def _parse_event(value: object) -> datetime | None:
+        """Accept both HA datetime attributes and ISO strings."""
+        if isinstance(value, datetime):
+            return value
+        if not value:
+            return None
+        return dt_util.parse_datetime(str(value))
+
+    @classmethod
+    def _format_event(cls, value: object) -> str | None:
+        event = cls._parse_event(value)
+        return event.isoformat() if event else None
+
