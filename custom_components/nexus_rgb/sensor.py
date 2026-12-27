@@ -118,12 +118,20 @@ class NexusSchedule(NexusEntity, SensorEntity):
             sun = self.hass.states.get("sun.sun")
             candidates = []
             if sun is not None:
-                for event, preset in (("next_rising", day_id), ("next_setting", night_id)):
-                    change = self._parse_event(sun.attributes.get(event))
-                    if change and change.tzinfo is None:
-                        change = change.replace(tzinfo=now.tzinfo)
-                    if change and change > now:
-                        candidates.append((change, labels.get(preset, preset)))
+                # HA normally exposes rising/setting.  dawn/dusk are kept as
+                # compatible fallbacks because some sun entity versions only
+                # expose those attributes while they are initialising.
+                for events, preset in (
+                    (("next_rising", "next_dawn"), day_id),
+                    (("next_setting", "next_dusk"), night_id),
+                ):
+                    for event in events:
+                        change = self._parse_event(sun.attributes.get(event))
+                        if change and change.tzinfo is None:
+                            change = change.replace(tzinfo=now.tzinfo)
+                        if change and change > now:
+                            candidates.append((change, labels.get(preset, preset)))
+                            break
             # The sun entity can briefly be unavailable during startup or
             # after a location change.  Calculate the same next events from
             # Home Assistant's configured location so the card still shows a
