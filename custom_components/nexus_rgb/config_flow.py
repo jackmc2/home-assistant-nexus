@@ -211,7 +211,7 @@ class NexusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return await self.async_step_certificate()
 
 
-class NexusOptionsFlow(config_entries.OptionsFlowWithReload):
+class NexusOptionsFlow(config_entries.OptionsFlow):
     """Configure disabled, solar, or fixed-time day/night switching."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None):
@@ -303,3 +303,4 @@ def _parse_time(value: str | time) -> time:
 def _format_time(value: str | time) -> str:
     """Store time selector output as a stable JSON-friendly HH:MM string."""
     return _parse_time(value).strftime("%H:%M")
+
