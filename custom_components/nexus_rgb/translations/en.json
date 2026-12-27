@@ -69,6 +69,9 @@
       },
       "version": {
         "name": "Version"
+      },
+      "schedule": {
+        "name": "Preset schedule"
       }
     }
   },

@@ -7,7 +7,7 @@
 
 Unofficial local integration for [Nexus](https://hellonexus.com/). It controls Nexus lighting presets from Home Assistant — the opposite direction of the Home Assistant application inside Nexus. No additional Windows service, scripts, cloud account or port forwarding needed.
 
-**Beta (0.5.0).** Installed successfully in Home Assistant with Nexus v3.1.12: the five entities report state, preset activation from Home Assistant has been verified on real hardware, and the dedicated dashboard card has been validated. Nexus PCs advertising `_nexus._tcp.local.` are now discovered automatically and their address/port are pre-filled during setup. Certificate verification and PC approval remain explicit; the mDNS announcement is never treated as a trust anchor. Other Nexus versions/platforms remain unverified.
+**Beta (0.6.0).** Installed successfully in Home Assistant with Nexus v3.1.12: the six entities report state, preset activation from Home Assistant has been verified on real hardware, and the dedicated dashboard card has been validated. Nexus PCs advertising `_nexus._tcp.local.` are now discovered automatically and their address/port are pre-filled during setup. Certificate verification and PC approval remain explicit; the mDNS announcement is never treated as a trust anchor. Other Nexus versions/platforms remain unverified.
 
 ## Features
 
@@ -16,7 +16,7 @@ Unofficial local integration for [Nexus](https://hellonexus.com/). It controls N
 - Lighting engine running, lighting effect and service version sensors (engine running does **not** prove that physical LEDs emit light).
 - HTTPS certificate SHA-256 pin verified by the user before sending credentials, remote pairing code and on-PC approval, automatic reauthentication prompt if the session is rejected or the certificate changes.
 - Optional automatic sunrise/sunset switching, with user-selected presets from Nexus, applied also at startup and reconnection.
-- Dedicated Lovelace card with live preset control, connection, effect, engine and version. Multiple PCs are supported.
+- Dedicated Lovelace card with live preset control, connection, effect, engine, version and schedule status. The schedule can be edited directly from the card; multiple PCs are supported.
 - Automatic local discovery of Nexus services through mDNS, with manual IP/port setup retained as a fallback.
 - Original brand artwork bundled for Home Assistant 2026.3 and newer.
 - English and French configuration and entity names. A 30-second polling interval.
@@ -72,7 +72,7 @@ preset_entity: select.example_pc_lighting_preset
 show_details: true
 ```
 
-Optional keys: `title`, `connection_entity`, `effect_entity`, `engine_entity`, `version_entity`. The card uses standard HA services only. It displays the confirmed current preset, disables controls while offline, and does not change the automatic schedule or expose authentication data. Theme-aware and available in English and French.
+Optional keys: `title`, `connection_entity`, `effect_entity`, `engine_entity`, `version_entity`, `schedule_entity`. The card displays the schedule mode, selected day/night presets, and the next transition. Use **Configurer** on the card to switch between disabled, sunrise/sunset, and fixed-time schedules; the dialog validates the selected live presets and writes only the integration options. Theme-aware and available in English and French.
 
 ## Day/night automation
 
@@ -80,7 +80,7 @@ The built-in schedule is **disabled by default**. Create and save your preferred
 
 Home Assistant calculates the solar events for its configured location. The current phase is applied when the schedule is enabled, HA/integration starts, or Nexus reconnects, and at sunrise/sunset. Normal polling never continuously re-applies the presets: manual changes are respected until the next scheduled event or reconnection. The PC is not woken when it is off. Disable the option at any time, including if Nexus is offline.
 
-Alternatively, leave the schedule disabled and build your own Home Assistant automation with `select.select_option`, the Nexus connection sensor, and your desired triggers.
+The schedule sensor is named **Preset schedule** (or **Planification des presets** in French). Its attributes include `mode`, `day_preset`, `night_preset`, `day_time`, `night_time`, `next_change`, and `next_change_preset`, which can also be used in other dashboard cards or automations. Alternatively, leave the schedule disabled and build your own Home Assistant automation with `select.select_option`, the Nexus connection sensor, and your desired triggers.
 
 ## Release process
 

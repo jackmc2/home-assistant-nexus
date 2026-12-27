@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 — schedule visible and configurable from the card
+
+- Add a schedule sensor exposing the current mode, selected presets, times, and the next transition.
+- Display the active schedule and next change directly on the Nexus RGB Lovelace card.
+- Add a card dialog to enable, disable, or edit sunrise/sunset and fixed-time schedules without opening the integration options.
+- Keep the visual editor compatible with multiple Nexus PCs and allow an optional explicit schedule sensor.
+
 ## 0.5.0 — fixed-time and solar preset schedules
 
 - Add a schedule mode selector: disabled, sunrise/sunset, or user-entered fixed times.

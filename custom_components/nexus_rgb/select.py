@@ -28,5 +28,11 @@ class NexusPresetSelect(NexusEntity, SelectEntity):
     def available(self) -> bool:
         return super().available and bool(self.options)
 
+    @property
+    def extra_state_attributes(self) -> dict[str, dict[str, str]]:
+        """Expose the stable IDs behind the human-readable select options."""
+        data = self.coordinator.data
+        return {"preset_ids": {preset.option: preset.id for preset in data.presets}} if data else {"preset_ids": {}}
+
     async def async_select_option(self, option: str) -> None:
         await self.coordinator.async_select_preset(option)

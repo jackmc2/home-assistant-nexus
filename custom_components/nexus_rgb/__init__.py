@@ -3,31 +3,44 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import voluptuous as vol
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT, Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.entity_registry import async_get as async_get_entity_registry
 from homeassistant.helpers.typing import ConfigType
 
 from .api import NexusClient
 from .const import (
     CONF_DAY_PRESET, CONF_DAY_TIME, CONF_FINGERPRINT, CONF_NIGHT_PRESET,
     CONF_NIGHT_TIME, CONF_SCHEDULE_MODE, CONF_SOLAR_ENABLED, CONF_TOKEN,
-    DOMAIN, SCHEDULE_FIXED, SCHEDULE_SOLAR,
+    DOMAIN, SERVICE_SET_SCHEDULE, SCHEDULE_DISABLED, SCHEDULE_FIXED,
+    SCHEDULE_SOLAR,
 )
 from .coordinator import NexusCoordinator
-from .fixed import NexusFixedScheduler
+from .fixed import NexusFixedScheduler, parse_time
 from .solar import NexusSolarScheduler
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SELECT, Platform.SENSOR]
 type NexusConfigEntry = ConfigEntry[NexusCoordinator]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 STATIC_URL = f"/{DOMAIN}"
-CARD_VERSION = "0.5.0"
+CARD_VERSION = "0.6.0"
 CARD_URL = f"{STATIC_URL}/nexus-rgb-card.js?v={CARD_VERSION}"
+
+_SCHEDULE_SCHEMA = vol.Schema({
+    vol.Required("entity_id"): cv.entity_id,
+    vol.Required(CONF_SCHEDULE_MODE): vol.In([SCHEDULE_DISABLED, SCHEDULE_SOLAR, SCHEDULE_FIXED]),
+    vol.Optional(CONF_DAY_PRESET): cv.string,
+    vol.Optional(CONF_NIGHT_PRESET): cv.string,
+    vol.Optional(CONF_DAY_TIME): cv.string,
+    vol.Optional(CONF_NIGHT_TIME): cv.string,
+})
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -38,7 +51,49 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     # The card remains available during config-entry retries/reloads and shows
     # offline state. This static, credential-free asset lives until HA restarts.
     add_extra_js_url(hass, CARD_URL)
+    hass.services.async_register(DOMAIN, SERVICE_SET_SCHEDULE, _async_set_schedule, schema=_SCHEDULE_SCHEMA)
     return True
+
+
+async def _async_set_schedule(call: ServiceCall) -> None:
+    """Update a paired PC's schedule from a dashboard card or service call."""
+    entity_id = call.data["entity_id"]
+    registry = async_get_entity_registry(call.hass)
+    entity = registry.async_get(entity_id)
+    if entity is None or entity.platform != DOMAIN or not entity.config_entry_id:
+        raise HomeAssistantError("The entity is not a Nexus RGB entity")
+    entry = call.hass.config_entries.async_get_entry(entity.config_entry_id)
+    if entry is None or entry.runtime_data is None:
+        raise HomeAssistantError("The Nexus RGB entry is not loaded")
+
+    mode = call.data[CONF_SCHEDULE_MODE]
+    options = dict(entry.options)
+    day_id = call.data.get(CONF_DAY_PRESET, options.get(CONF_DAY_PRESET))
+    night_id = call.data.get(CONF_NIGHT_PRESET, options.get(CONF_NIGHT_PRESET))
+    if mode in (SCHEDULE_SOLAR, SCHEDULE_FIXED):
+        if not day_id or not night_id:
+            raise HomeAssistantError("Both day and night presets are required")
+        data = entry.runtime_data.data
+        if data is None or not {day_id, night_id}.issubset({preset.id for preset in data.presets}):
+            raise HomeAssistantError("One of the selected Nexus presets no longer exists")
+        options[CONF_DAY_PRESET] = day_id
+        options[CONF_NIGHT_PRESET] = night_id
+    if mode == SCHEDULE_FIXED:
+        day_time = call.data.get(CONF_DAY_TIME, options.get(CONF_DAY_TIME))
+        night_time = call.data.get(CONF_NIGHT_TIME, options.get(CONF_NIGHT_TIME))
+        if not day_time or not night_time:
+            raise HomeAssistantError("Both schedule times are required")
+        try:
+            options[CONF_DAY_TIME] = parse_time(day_time).isoformat(timespec="minutes")
+            options[CONF_NIGHT_TIME] = parse_time(night_time).isoformat(timespec="minutes")
+        except (TypeError, ValueError) as exc:
+            raise HomeAssistantError("Schedule times must use HH:MM format") from exc
+
+    options[CONF_SCHEDULE_MODE] = mode
+    options[CONF_SOLAR_ENABLED] = mode == SCHEDULE_SOLAR
+    hass = call.hass
+    hass.config_entries.async_update_entry(entry, options=options)
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: NexusConfigEntry) -> bool:

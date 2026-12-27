@@ -14,6 +14,7 @@ class NexusEntity(CoordinatorEntity[NexusCoordinator]):
 
     def __init__(self, entry: NexusConfigEntry, key: str) -> None:
         super().__init__(entry.runtime_data)
+        self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_translation_key = key
         data = self.coordinator.data

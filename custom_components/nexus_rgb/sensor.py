@@ -1,15 +1,34 @@
-"""Nexus version and current lighting effect."""
+"""Nexus version, current lighting effect, and preset schedule."""
+from __future__ import annotations
+
+from datetime import datetime, time, timedelta
+
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from . import NexusConfigEntry
+from .const import (
+    CONF_DAY_PRESET,
+    CONF_DAY_TIME,
+    CONF_NIGHT_PRESET,
+    CONF_NIGHT_TIME,
+    CONF_SCHEDULE_MODE,
+    CONF_SOLAR_ENABLED,
+    SCHEDULE_DISABLED,
+    SCHEDULE_SOLAR,
+)
 from .entity import NexusEntity
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: NexusConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
-    async_add_entities([NexusEffect(entry, "effect"), NexusVersion(entry, "version")])
+    async_add_entities([
+        NexusEffect(entry, "effect"),
+        NexusVersion(entry, "version"),
+        NexusSchedule(entry, "schedule"),
+    ])
 
 
 class NexusEffect(NexusEntity, SensorEntity):
@@ -30,3 +49,82 @@ class NexusVersion(NexusEntity, SensorEntity):
     def native_value(self) -> str | None:
         data = self.coordinator.data
         return data.version if data else None
+
+
+class NexusSchedule(NexusEntity, SensorEntity):
+    """Expose the active schedule so dashboards and cards can describe it."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    @property
+    def _mode(self) -> str:
+        options = self._entry.options
+        mode = options.get(CONF_SCHEDULE_MODE)
+        if mode is None:
+            mode = SCHEDULE_SOLAR if options.get(CONF_SOLAR_ENABLED, False) else SCHEDULE_DISABLED
+        return mode
+
+    @property
+    def native_value(self) -> str:
+        return self._mode
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        options = self._entry.options
+        data = self.coordinator.data
+        preset_ids = {preset.option: preset.id for preset in data.presets} if data else {}
+        labels = {preset.id: preset.option for preset in data.presets} if data else {}
+        day_id = options.get(CONF_DAY_PRESET)
+        night_id = options.get(CONF_NIGHT_PRESET)
+        next_change, next_preset = self._next_change(day_id, night_id, labels)
+        return {
+            "mode": self._mode,
+            "day_preset_id": day_id,
+            "night_preset_id": night_id,
+            "day_preset": labels.get(day_id, day_id),
+            "night_preset": labels.get(night_id, night_id),
+            "day_time": options.get(CONF_DAY_TIME),
+            "night_time": options.get(CONF_NIGHT_TIME),
+            "preset_ids": preset_ids,
+            "next_change": next_change.isoformat() if next_change else None,
+            "next_change_preset": next_preset,
+        }
+
+    def _next_change(self, day_id: str | None, night_id: str | None, labels: dict[str, str]) -> tuple[datetime | None, str | None]:
+        """Return the next scheduled transition and the preset it will select."""
+        if self._mode == SCHEDULE_DISABLED:
+            return None, None
+        now = dt_util.now()
+        if self._mode == SCHEDULE_SOLAR:
+            sun = self.hass.states.get("sun.sun")
+            if sun is None:
+                return None, None
+            event = "next_setting" if sun.state == "above_horizon" else "next_rising"
+            value = sun.attributes.get(event)
+            change = dt_util.parse_datetime(str(value)) if value else None
+            return change, labels.get(night_id if event == "next_setting" else day_id, night_id if event == "next_setting" else day_id)
+
+        def parse(value: object) -> datetime | None:
+            if not value:
+                return None
+            try:
+                parsed = time.fromisoformat(str(value))
+            except ValueError:
+                return None
+            return now.replace(hour=parsed.hour, minute=parsed.minute, second=0, microsecond=0)
+
+        candidates = [
+            (parse(self._entry.options.get(CONF_DAY_TIME)), day_id),
+            (parse(self._entry.options.get(CONF_NIGHT_TIME)), night_id),
+        ]
+        future = [(change, preset) for change, preset in candidates if change and change > now]
+        if not future:
+            tomorrow = now + timedelta(days=1)
+            future = [
+                (tomorrow.replace(hour=change.hour, minute=change.minute, second=0, microsecond=0), preset)
+                for change, preset in candidates if change
+            ]
+        if not future:
+            return None, None
+        change, preset = min(future, key=lambda item: item[0])
+        return change, labels.get(preset, preset)
