@@ -1,6 +1,7 @@
 """Configure Nexus using its interactive remote pairing flow."""
 from __future__ import annotations
 
+from datetime import time
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
@@ -21,8 +22,10 @@ from .api import (
     normalize_host,
 )
 from .const import (
-    CONF_DAY_PRESET, CONF_FINGERPRINT, CONF_MACHINE_NAME, CONF_NIGHT_PRESET,
-    CONF_SOLAR_ENABLED, CONF_TOKEN, DEFAULT_PORT, DOMAIN,
+    CONF_DAY_PRESET, CONF_DAY_TIME, CONF_FINGERPRINT, CONF_MACHINE_NAME,
+    CONF_NIGHT_PRESET, CONF_NIGHT_TIME, CONF_SCHEDULE_MODE, CONF_SOLAR_ENABLED,
+    CONF_TOKEN, DEFAULT_PORT, DOMAIN, SCHEDULE_DISABLED, SCHEDULE_FIXED,
+    SCHEDULE_SOLAR,
 )
 
 if TYPE_CHECKING:
@@ -209,26 +212,35 @@ class NexusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class NexusOptionsFlow(config_entries.OptionsFlowWithReload):
-    """Allow users to opt in and choose their own day/night presets."""
+    """Configure disabled, solar, or fixed-time day/night switching."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None):
-        """Enable or disable the optional scheduler, even if the PC is offline."""
+        """Choose the schedule mode, even if the PC is offline."""
         options = self.config_entry.options
+        current_mode = options.get(CONF_SCHEDULE_MODE)
+        if current_mode is None:
+            current_mode = SCHEDULE_SOLAR if options.get(CONF_SOLAR_ENABLED, False) else SCHEDULE_DISABLED
         if user_input is not None:
-            if not user_input[CONF_SOLAR_ENABLED]:
-                return self.async_create_entry(
-                    title="", data={**options, CONF_SOLAR_ENABLED: False}
-                )
+            mode = user_input[CONF_SCHEDULE_MODE]
+            if mode == SCHEDULE_DISABLED:
+                return self.async_create_entry(title="", data={**options, CONF_SCHEDULE_MODE: mode, CONF_SOLAR_ENABLED: False})
+            if mode == SCHEDULE_FIXED:
+                return await self.async_step_fixed_profiles()
             return await self.async_step_solar_profiles()
+        mode_selector = selector.SelectSelector(selector.SelectSelectorConfig(
+            options=[
+                selector.SelectOptionDict(value=SCHEDULE_DISABLED, label="Disabled"),
+                selector.SelectOptionDict(value=SCHEDULE_SOLAR, label="Sunrise / sunset"),
+                selector.SelectOptionDict(value=SCHEDULE_FIXED, label="Fixed times"),
+            ], mode=selector.SelectSelectorMode.DROPDOWN, multiple=False, custom_value=False,
+        ))
         return self.async_show_form(
             step_id="init",
-            data_schema=vol.Schema({
-                vol.Required(CONF_SOLAR_ENABLED, default=options.get(CONF_SOLAR_ENABLED, False)): bool,
-            }),
+            data_schema=vol.Schema({vol.Required(CONF_SCHEDULE_MODE, default=current_mode): mode_selector}),
         )
 
-    async def async_step_solar_profiles(self, user_input: dict[str, Any] | None = None):
-        """Retrieve live presets, display labels, persist stable IDs."""
+    async def _get_preset_form(self, step_id: str, user_input: dict[str, Any] | None, *, fixed: bool):
+        """Retrieve live presets and build the day/night selector form."""
         entry = self.config_entry
         client = NexusClient(
             async_get_clientsession(self.hass), entry.data[CONF_HOST], entry.data[CONF_PORT],
@@ -247,12 +259,17 @@ class NexusOptionsFlow(config_entries.OptionsFlowWithReload):
                 if user_input.get(key) not in ids:
                     errors[key] = "preset_missing"
             if not errors:
-                return self.async_create_entry(title="", data={
-                    **entry.options,
-                    CONF_SOLAR_ENABLED: True,
-                    CONF_DAY_PRESET: user_input[CONF_DAY_PRESET],
-                    CONF_NIGHT_PRESET: user_input[CONF_NIGHT_PRESET],
-                })
+                data = {**entry.options, CONF_SCHEDULE_MODE: SCHEDULE_FIXED if fixed else SCHEDULE_SOLAR, CONF_SOLAR_ENABLED: not fixed}
+                data.update({CONF_DAY_PRESET: user_input[CONF_DAY_PRESET], CONF_NIGHT_PRESET: user_input[CONF_NIGHT_PRESET]})
+                if fixed:
+                    day_time, night_time = user_input.get(CONF_DAY_TIME), user_input.get(CONF_NIGHT_TIME)
+                    if not day_time or not night_time:
+                        errors[CONF_DAY_TIME] = "time_required"
+                    else:
+                        data[CONF_DAY_TIME] = _format_time(day_time)
+                        data[CONF_NIGHT_TIME] = _format_time(night_time)
+                if not errors:
+                    return self.async_create_entry(title="", data=data)
         choices = [selector.SelectOptionDict(value=pr.id, label=pr.option) for pr in presets]
         dropdown = selector.SelectSelector(selector.SelectSelectorConfig(
             options=choices, mode=selector.SelectSelectorMode.DROPDOWN,
@@ -262,4 +279,27 @@ class NexusOptionsFlow(config_entries.OptionsFlowWithReload):
         for key in (CONF_DAY_PRESET, CONF_NIGHT_PRESET):
             selected = (user_input or {}).get(key, entry.options.get(key))
             schema[vol.Required(key, **({"default": selected} if selected in ids else {}))] = dropdown
-        return self.async_show_form(step_id="solar_profiles", data_schema=vol.Schema(schema), errors=errors)
+        if fixed:
+            for key in (CONF_DAY_TIME, CONF_NIGHT_TIME):
+                selected = (user_input or {}).get(key, entry.options.get(key))
+                default = _parse_time(selected) if selected else None
+                schema[vol.Required(key, **({"default": default} if default else {}))] = selector.TimeSelector()
+        return self.async_show_form(step_id=step_id, data_schema=vol.Schema(schema), errors=errors)
+
+    async def async_step_solar_profiles(self, user_input: dict[str, Any] | None = None):
+        """Choose stable preset IDs for sunrise/sunset switching."""
+        return await self._get_preset_form("solar_profiles", user_input, fixed=False)
+
+    async def async_step_fixed_profiles(self, user_input: dict[str, Any] | None = None):
+        """Choose stable preset IDs and local wall-clock times."""
+        return await self._get_preset_form("fixed_profiles", user_input, fixed=True)
+
+
+def _parse_time(value: str | time) -> time:
+    """Convert stored HH:MM text to a selector-compatible time."""
+    return value if isinstance(value, time) else time.fromisoformat(str(value))
+
+
+def _format_time(value: str | time) -> str:
+    """Store time selector output as a stable JSON-friendly HH:MM string."""
+    return _parse_time(value).strftime("%H:%M")

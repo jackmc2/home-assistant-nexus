@@ -76,9 +76,9 @@
     "step": {
       "init": {
         "title": "Automatic day/night lighting",
-        "description": "Optionally apply your selected lighting presets at sunrise and sunset, and when Nexus reconnects. If disabled, the integration remains manually controllable.",
+        "description": "Choose how Nexus should switch between your day and night presets. The selected schedule is applied at startup and after reconnection; manual changes are respected between scheduled events.",
         "data": {
-          "solar_enabled": "Enable automatic sunrise/sunset switching"
+          "schedule_mode": "Preset switching mode"
         }
       },
       "solar_profiles": {
@@ -88,10 +88,21 @@
           "day_preset_id": "Daylight preset",
           "night_preset_id": "Nighttime preset"
         }
+      },
+      "fixed_profiles": {
+        "title": "Choose fixed-time presets",
+        "description": "Choose the presets and local times for daytime and nighttime. The daytime preset is used from the day time until the night time, including schedules that cross midnight.",
+        "data": {
+          "day_preset_id": "Daytime preset",
+          "night_preset_id": "Nighttime preset",
+          "day_time": "Daytime starts at",
+          "night_time": "Nighttime starts at"
+        }
       }
     },
     "error": {
-      "preset_missing": "This preset no longer exists. Choose an available preset."
+      "preset_missing": "This preset no longer exists. Choose an available preset.",
+      "time_required": "Enter both switching times."
     },
     "abort": {
       "cannot_connect": "Nexus is offline or unavailable. Start Nexus to choose profiles; you can still disable the schedule from the options.",

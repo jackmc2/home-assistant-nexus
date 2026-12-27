@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — fixed-time and solar preset schedules
+
+- Add a schedule mode selector: disabled, sunrise/sunset, or user-entered fixed times.
+- Choose independent day/night presets and fixed local start times from the Home Assistant options flow.
+- Apply the selected phase at startup and reconnection, including schedules that cross midnight; manual changes remain respected between scheduled events.
+- Keep existing solar options backward compatible.
+
 ## 0.4.2 — guided certificate verification
 
 - Show the exact Windows PowerShell command directly in the certificate verification step, using the selected HTTPS port.

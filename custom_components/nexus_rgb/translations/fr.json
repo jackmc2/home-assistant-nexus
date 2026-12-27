@@ -76,9 +76,9 @@
     "step": {
       "init": {
         "title": "Éclairage automatique jour/nuit",
-        "description": "Facultatif : appliquer vos presets au lever et au coucher du soleil ainsi qu'à la reconnexion de Nexus. L'intégration reste pilotable manuellement lorsque cette fonction est désactivée.",
+        "description": "Choisissez comment Nexus doit basculer entre vos presets de jour et de nuit. Le mode choisi est appliqué au démarrage et après reconnexion ; les changements manuels sont respectés entre deux événements.",
         "data": {
-          "solar_enabled": "Activer la bascule automatique lever/coucher du soleil"
+          "schedule_mode": "Mode de bascule des presets"
         }
       },
       "solar_profiles": {
@@ -88,10 +88,21 @@
           "day_preset_id": "Preset de jour",
           "night_preset_id": "Preset de nuit"
         }
+      },
+      "fixed_profiles": {
+        "title": "Choisir les presets et horaires fixes",
+        "description": "Choisissez les presets et les heures locales du jour et de la nuit. Le preset de jour est utilisé entre l'heure de jour et l'heure de nuit, y compris si la plage traverse minuit.",
+        "data": {
+          "day_preset_id": "Preset de jour",
+          "night_preset_id": "Preset de nuit",
+          "day_time": "Début du jour",
+          "night_time": "Début de la nuit"
+        }
       }
     },
     "error": {
-      "preset_missing": "Ce preset n'existe plus. Choisissez un preset disponible."
+      "preset_missing": "Ce preset n'existe plus. Choisissez un preset disponible.",
+      "time_required": "Saisissez les deux heures de bascule."
     },
     "abort": {
       "cannot_connect": "Nexus ne répond pas. Démarrez Nexus pour choisir les profils ; vous pouvez désactiver la planification depuis les options même hors ligne.",

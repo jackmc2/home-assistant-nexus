@@ -13,15 +13,20 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .api import NexusClient
-from .const import CONF_DAY_PRESET, CONF_FINGERPRINT, CONF_NIGHT_PRESET, CONF_SOLAR_ENABLED, CONF_TOKEN, DOMAIN
+from .const import (
+    CONF_DAY_PRESET, CONF_DAY_TIME, CONF_FINGERPRINT, CONF_NIGHT_PRESET,
+    CONF_NIGHT_TIME, CONF_SCHEDULE_MODE, CONF_SOLAR_ENABLED, CONF_TOKEN,
+    DOMAIN, SCHEDULE_FIXED, SCHEDULE_SOLAR,
+)
 from .coordinator import NexusCoordinator
+from .fixed import NexusFixedScheduler
 from .solar import NexusSolarScheduler
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SELECT, Platform.SENSOR]
 type NexusConfigEntry = ConfigEntry[NexusCoordinator]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 STATIC_URL = f"/{DOMAIN}"
-CARD_VERSION = "0.4.2"
+CARD_VERSION = "0.5.0"
 CARD_URL = f"{STATIC_URL}/nexus-rgb-card.js?v={CARD_VERSION}"
 
 
@@ -46,8 +51,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: NexusConfigEntry) -> boo
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     day_id = entry.options.get(CONF_DAY_PRESET)
     night_id = entry.options.get(CONF_NIGHT_PRESET)
-    if entry.options.get(CONF_SOLAR_ENABLED, False) and day_id and night_id:
+    schedule_mode = entry.options.get(CONF_SCHEDULE_MODE)
+    if schedule_mode is None:
+        # Migrate the original v0.2/v0.3 boolean option in memory.
+        schedule_mode = SCHEDULE_SOLAR if entry.options.get(CONF_SOLAR_ENABLED, False) else None
+    if schedule_mode == SCHEDULE_SOLAR and day_id and night_id:
         scheduler = NexusSolarScheduler(hass, entry, coordinator, day_id, night_id)
+        entry.async_on_unload(scheduler.async_stop)
+        scheduler.async_start()
+    elif schedule_mode == SCHEDULE_FIXED and day_id and night_id and entry.options.get(CONF_DAY_TIME) and entry.options.get(CONF_NIGHT_TIME):
+        scheduler = NexusFixedScheduler(
+            hass, entry, coordinator, day_id, night_id,
+            entry.options[CONF_DAY_TIME], entry.options[CONF_NIGHT_TIME],
+        )
         entry.async_on_unload(scheduler.async_stop)
         scheduler.async_start()
     return True

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import time
 import importlib.util
 from pathlib import Path
 import sys
@@ -97,6 +98,19 @@ class PolicyTests(unittest.TestCase):
     def test_connection_transitions(self):
         p = policy.SolarSchedulePolicy("a", "b")
         self.assertEqual([p.observe_connection(v) for v in [False, True, True, False, False, True]], [False, True, False, False, False, True])
+
+    def test_fixed_times_and_midnight_crossing(self):
+        p = policy.FixedSchedulePolicy("day", "night", time(7, 30), time(22, 15))
+        self.assertEqual(p.target(time(7, 29)), "night")
+        self.assertEqual(p.target(time(7, 30)), "day")
+        self.assertEqual(p.target(time(22, 14)), "day")
+        self.assertEqual(p.target(time(22, 15)), "night")
+
+        overnight = policy.FixedSchedulePolicy("day", "night", time(18), time(6))
+        self.assertEqual(overnight.target(time(23)), "day")
+        self.assertEqual(overnight.target(time(5, 59)), "day")
+        self.assertEqual(overnight.target(time(6)), "night")
+        self.assertEqual(overnight.target(time(12)), "night")
 
 
 class SchedulerTests(unittest.IsolatedAsyncioTestCase):

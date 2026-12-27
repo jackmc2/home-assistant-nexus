@@ -7,7 +7,7 @@
 
 Unofficial local integration for [Nexus](https://hellonexus.com/). It controls Nexus lighting presets from Home Assistant — the opposite direction of the Home Assistant application inside Nexus. No additional Windows service, scripts, cloud account or port forwarding needed.
 
-**Beta (0.4.0).** Installed successfully in Home Assistant with Nexus v3.1.12: the five entities report state, preset activation from Home Assistant has been verified on real hardware, and the dedicated dashboard card has been validated. Nexus PCs advertising `_nexus._tcp.local.` are now discovered automatically and their address/port are pre-filled during setup. Certificate verification and PC approval remain explicit; the mDNS announcement is never treated as a trust anchor. Other Nexus versions/platforms remain unverified.
+**Beta (0.5.0).** Installed successfully in Home Assistant with Nexus v3.1.12: the five entities report state, preset activation from Home Assistant has been verified on real hardware, and the dedicated dashboard card has been validated. Nexus PCs advertising `_nexus._tcp.local.` are now discovered automatically and their address/port are pre-filled during setup. Certificate verification and PC approval remain explicit; the mDNS announcement is never treated as a trust anchor. Other Nexus versions/platforms remain unverified.
 
 ## Features
 
@@ -76,7 +76,7 @@ Optional keys: `title`, `connection_entity`, `effect_entity`, `engine_entity`, `
 
 ## Day/night automation
 
-The built-in schedule is **disabled by default**. Create and save your preferred presets in Nexus, then open **Settings → Devices & services → Nexus RGB → Configure**, enable automatic sunrise/sunset switching and choose a daylight preset and a nighttime preset from the live list. There are no hardcoded names. The integration stores the preset IDs, so renaming a preset does not break the schedule. Deleted presets are never silently replaced; select another preset in the options.
+The built-in schedule is **disabled by default**. Create and save your preferred presets in Nexus, then open **Settings → Devices & services → Nexus RGB → Configure**. Choose one of three modes: disabled, sunrise/sunset, or fixed times. For either automatic mode, select a daylight preset and a nighttime preset from the live list. Fixed-time mode also asks for the local start time for day and night, including schedules that cross midnight. There are no hardcoded names. The integration stores preset IDs, so renaming a preset does not break the schedule. Deleted presets are never silently replaced; select another preset in the options.
 
 Home Assistant calculates the solar events for its configured location. The current phase is applied when the schedule is enabled, HA/integration starts, or Nexus reconnects, and at sunrise/sunset. Normal polling never continuously re-applies the presets: manual changes are respected until the next scheduled event or reconnection. The PC is not woken when it is off. Disable the option at any time, including if Nexus is offline.
 
