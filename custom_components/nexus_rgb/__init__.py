@@ -135,6 +135,8 @@ async def _async_set_schedule(call: ServiceCall) -> None:
 
 async def _async_reload_entry(hass: HomeAssistant, entry: NexusConfigEntry) -> None:
     """Reload after an options update from the card or native options flow."""
+    # Native options-flow changes must use the same durable store as the card.
+    await _schedule_store(hass, entry).async_save(_schedule_values(dict(entry.options)))
     await hass.config_entries.async_reload(entry.entry_id)
 
 
