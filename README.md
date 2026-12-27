@@ -7,7 +7,7 @@
 
 Unofficial local integration for [Nexus](https://hellonexus.com/). It controls Nexus lighting presets from Home Assistant — the opposite direction of the Home Assistant application inside Nexus. No additional Windows service, scripts, cloud account or port forwarding needed.
 
-**Beta (0.6.4).** Installed successfully in Home Assistant with Nexus v3.1.12: the six entities report state, preset activation from Home Assistant has been verified on real hardware, and the dedicated dashboard card has been validated. Nexus PCs advertising `_nexus._tcp.local.` are now discovered automatically and their address/port are pre-filled during setup. Certificate verification and PC approval remain explicit; the mDNS announcement is never treated as a trust anchor. Schedule changes from the card and options flow are persisted through one config-entry reload path, and the card displays the next solar transition when Home Assistant's sun entity is temporarily unavailable. Other Nexus versions/platforms remain unverified.
+**Beta (0.6.5).** Installed successfully in Home Assistant with Nexus v3.1.12: the six entities report state, preset activation from Home Assistant has been verified on real hardware, and the dedicated dashboard card has been validated. Nexus PCs advertising `_nexus._tcp.local.` are now discovered automatically and their address/port are pre-filled during setup. Certificate verification and PC approval remain explicit; the mDNS announcement is never treated as a trust anchor. Schedule changes from the card and options flow are persisted through one config-entry reload path, and the card displays the next solar transition with compatible Home Assistant sun attributes. Other Nexus versions/platforms remain unverified.
 
 ## Features
 
