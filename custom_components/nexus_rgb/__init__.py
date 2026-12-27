@@ -30,7 +30,7 @@ PLATFORMS = [Platform.BINARY_SENSOR, Platform.SELECT, Platform.SENSOR]
 type NexusConfigEntry = ConfigEntry[NexusCoordinator]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 STATIC_URL = f"/{DOMAIN}"
-CARD_VERSION = "0.6.3"
+CARD_VERSION = "0.6.4"
 CARD_URL = f"{STATIC_URL}/nexus-rgb-card.js?v={CARD_VERSION}"
 
 _SCHEDULE_SCHEMA = vol.Schema({
@@ -97,11 +97,21 @@ async def _async_set_schedule(call: ServiceCall) -> None:
 
     options[CONF_SCHEDULE_MODE] = mode
     options[CONF_SOLAR_ENABLED] = mode == SCHEDULE_SOLAR
-    hass = call.hass
-    hass.config_entries.async_update_entry(entry, options=options)
-    # Let ConfigEntries persist the options before reloading the coordinator.
-    # An immediate async_reload can race the config-entry storage write.
-    hass.config_entries.async_schedule_reload(entry.entry_id)
+    # ConfigEntry options are the persistent source of truth.  The update
+    # listener registered in async_setup_entry reloads the entry after HA has
+    # saved these options; this also handles changes made from the native
+    # options flow and prevents the card from showing a transient-only state.
+    changed = call.hass.config_entries.async_update_entry(entry, options=options)
+    if changed:
+        # The frontend service call must not complete before the update
+        # listener has rebuilt the schedule sensor.  Otherwise an immediate
+        # F5 can still fetch the old state even though the options are saved.
+        await call.hass.async_block_till_done()
+
+
+async def _async_reload_entry(hass: HomeAssistant, entry: NexusConfigEntry) -> None:
+    """Reload after an options update from the card or native options flow."""
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: NexusConfigEntry) -> bool:
@@ -111,6 +121,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: NexusConfigEntry) -> boo
     # Standard setup retry when the PC is stopped or Nexus is still starting.
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
+    # Use one update path for both the card service and the native options
+    # flow.  OptionsFlowWithReload plus a service-triggered reload can race
+    # the ConfigEntry storage write, which made a schedule disappear on F5.
+    entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     day_id = entry.options.get(CONF_DAY_PRESET)
     night_id = entry.options.get(CONF_NIGHT_PRESET)
@@ -135,3 +149,4 @@ async def async_setup_entry(hass: HomeAssistant, entry: NexusConfigEntry) -> boo
 async def async_unload_entry(hass: HomeAssistant, entry: NexusConfigEntry) -> bool:
     """Unload platforms. The HA-managed HTTP session remains shared."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
