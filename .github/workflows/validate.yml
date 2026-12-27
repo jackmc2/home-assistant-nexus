@@ -31,7 +31,7 @@ jobs:
         if: always()
         with:
           name: nexus-card-preview
-          path: card-preview.png
+          path: card-preview*.png
   hassfest:
     runs-on: ubuntu-latest
     steps:
@@ -47,3 +47,55 @@ jobs:
           # Custom integration includes local brand/ assets (HA 2026.3+).
           # Legacy HACS validators require a separate central brand submission.
           ignore: brands
+
+  release:
+    # Catalog metadata checks are deliberately separate: these are pre-1.0 public beta releases.
+    needs: [tests, card, hassfest]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: nexus-rgb-release-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read version and changelog
+        id: version
+        run: |
+          python3 - <<'PY_RELEASE'
+          import json, os, re
+          from pathlib import Path
+          version = json.loads(Path('custom_components/nexus_rgb/manifest.json').read_text())['version']
+          if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version):
+              raise SystemExit('Manifest must contain a numeric semantic version')
+          changelog = Path('CHANGELOG.md').read_text()
+          match = re.search(r'^## ' + re.escape(version) + r'(?=\s|$)[^\n]*\n(.*?)(?=^## |\Z)', changelog, re.M | re.S)
+          if not match:
+              raise SystemExit('Missing changelog for this version')
+          Path('release-notes.md').write_text('Community beta release for Nexus RGB.\n\n' + match.group(1).strip() + '\n')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write(f'tag=v{version}\n')
+          PY_RELEASE
+      - name: Publish once, only for the current main commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [ "$current" != "$GITHUB_SHA" ]; then
+            echo 'Main has moved; the newer validation run will publish.'
+            exit 0
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; leaving it unchanged."
+            exit 0
+          fi
+          if existing=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq '.sha' 2>/dev/null); then
+            if [ "$existing" != "$GITHUB_SHA" ]; then
+              echo 'Existing tag belongs to another commit; refusing to publish.' >&2
+              exit 1
+            fi
+          fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Nexus RGB $TAG" --notes-file release-notes.md

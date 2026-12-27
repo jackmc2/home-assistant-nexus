@@ -13,3 +13,6 @@ __pycache__/
 
 node_modules/
 /card-preview.png
+
+/card-preview-narrow.png
+/release-notes.md

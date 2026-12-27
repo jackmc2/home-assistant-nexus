@@ -7,7 +7,7 @@
 
 Unofficial local integration for [Nexus](https://hellonexus.com/). It controls Nexus lighting presets from Home Assistant — the opposite direction of the Home Assistant application inside Nexus. No additional Windows service, scripts, cloud account or port forwarding needed.
 
-**Beta (0.3.0).** Installed successfully in Home Assistant with Nexus v3.1.12: the five entities report state, and preset activation from Home Assistant has been verified on real hardware. The solar scheduler and new dashboard card still require end-to-end testing on Home Assistant. Other Nexus versions/platforms remain unverified.
+**Beta (0.3.1).** Installed successfully in Home Assistant with Nexus v3.1.12: the five entities report state, and preset activation from Home Assistant has been verified on real hardware. The dedicated dashboard card has also been validated on Home Assistant. The solar scheduler and other onboarding improvements still require end-to-end validation. Other Nexus versions/platforms remain unverified.
 
 ## Features
 
@@ -23,7 +23,7 @@ Unofficial local integration for [Nexus](https://hellonexus.com/). It controls N
 ## Install in HACS
 
 1. Open HACS → menu → Custom repositories, add `https://github.com/jackmc2/home-assistant-nexus` as **Integration**.
-2. Download Nexus RGB and restart Home Assistant. For manual installation, copy only `custom_components/nexus_rgb` into your HA configuration's `custom_components` folder and restart.
+2. Download the latest versioned Nexus RGB release (if installed from `main`, choose the release tag when re-downloading), then restart Home Assistant. For manual installation, copy only `custom_components/nexus_rgb` into your HA configuration's `custom_components` folder and restart.
 3. Go to Settings → Devices & services → Add integration → Nexus RGB.
 4. Enter your PC's LAN IP and HTTPS port (default `9443`). Keep **Pair Remote** enabled on Nexus. Do not forward the port to the Internet.
 5. Independently obtain the SHA-256 certificate fingerprint on the PC (see below). Enter that fingerprint into the HA setup form, which compares it with the certificate presented on the network.
@@ -78,6 +78,10 @@ The built-in schedule is **disabled by default**. Create and save your preferred
 Home Assistant calculates the solar events for its configured location. The current phase is applied when the schedule is enabled, HA/integration starts, or Nexus reconnects, and at sunrise/sunset. Normal polling never continuously re-applies the presets: manual changes are respected until the next scheduled event or reconnection. The PC is not woken when it is off. Disable the option at any time, including if Nexus is offline.
 
 Alternatively, leave the schedule disabled and build your own Home Assistant automation with `select.select_option`, the Nexus connection sensor, and your desired triggers.
+
+## Release process
+
+Versions are declared in `manifest.json` and documented in `CHANGELOG.md`. After tests, the browser checks and Hassfest pass on `main`, the validation workflow publishes an immutable GitHub release/tag `vX.Y.Z` for that commit (skips existing releases). The project is still pre-1.0 beta; these versioned releases allow the Marketplace to show version numbers instead of commit hashes. The separate HACS catalog checks remain required before submitting to the default catalog.
 
 ## Development
 

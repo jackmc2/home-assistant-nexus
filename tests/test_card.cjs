@@ -48,6 +48,14 @@ const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:
     assert.match(await card.locator('.detail-grid').textContent(), /aurora/);
     assert.doesNotMatch(await card.locator('.detail-grid').textContent(), /wrong-device/);
     if (process.env.PREVIEW_FILE) await card.screenshot({path:process.env.PREVIEW_FILE});
+    // Dashboard cards can be much narrower than the browser window.
+    await card.evaluate(el => {el.style.width='232px';});
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('nexus-rgb-card').shadowRoot.querySelector('.header')).display==='grid');
+    assert.equal(await card.locator('.title').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+    assert.equal(await card.locator('.device-name').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+    assert.equal(await card.locator('.status').isVisible(),true);
+    if (process.env.PREVIEW_FILE) await card.screenshot({path:process.env.PREVIEW_FILE.replace(/\.png$/,'-narrow.png')});
+    await card.evaluate(el => {el.style.width='360px';});
     await card.getByRole('button',{name:'Night',exact:true}).click();
     assert.equal(await card.locator('.active').textContent(), 'Night');
     assert.deepEqual(await page.evaluate(()=>window.calls), [{domain:'select',service:'select_option',data:{entity_id:'select.pc_a_preset',option:'Night'}}]);

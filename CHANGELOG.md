@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 — versioned releases and compact card
+
+- Publish immutable GitHub releases from the manifest version once code, browser tests and Hassfest pass on `main`.
+- Responsive card header uses its actual card width: stack connection status on a narrow card, keep title and PC name legible, and compact the controls and details.
+- Added regression test and narrow-card preview. The initial card and preset switching have been validated on real Home Assistant hardware.
+
 ## 0.3.0 — dedicated dashboard card and brand assets
 
 - Original transparent Nexus RGB integration icon and light/dark wordmarks, bundled in the local Home Assistant brand directory.
